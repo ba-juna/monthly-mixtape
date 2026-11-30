@@ -371,6 +371,16 @@ a.bx:hover{background:var(--notepad);color:var(--ink)}
 .dj-tracks li b{font-weight:500;font-size:17px}
 .dj-tracks .ko{font-size:1.12em}
 .dj-tracks .memo{display:block;color:var(--ink-red)}
+.dj-tracks .lyr{grid-column:1/-1;padding:24px 0 28px 56px;position:relative}
+.dj-tracks .lyr p{margin:0;position:relative;font-family:var(--f-mono);font-weight:500;font-size:18px;line-height:1.56;color:#9f88bd;text-shadow:0 1.7px 0 rgba(255,255,255,.92),0 -1.2px .6px rgba(51,53,112,.8)}
+.dj-tracks .lyr .ln{display:block;padding-left:1.5em;text-indent:-1.5em}
+.dj-tracks .lyr .qo{position:absolute;left:-.62em;top:-.07em;font-size:1.95em;line-height:1;opacity:.92}
+.dj-tracks .lyr .qc{font-size:1.95em;line-height:0;vertical-align:-.2em;margin-left:.04em;opacity:.92}
+.lyrpick{display:grid;gap:8px}
+.lyrlist{max-height:240px;overflow:auto;display:grid;gap:2px;border:1px solid rgba(120,40,70,.35);padding:6px;background:rgba(255,255,255,.45)}
+.lyrline{text-align:left;border:0;background:none;font:inherit;font-size:13px;line-height:1.5;padding:3px 6px;cursor:pointer;color:var(--ink);font-family:var(--f-body)}
+.lyrline.on{background:var(--hl);font-weight:700}
+.lyrnone{font-size:12.5px;color:var(--ink-red);padding:4px 6px}
 .dj-tracks .mini{font-family:var(--f-body);font-size:11px;margin-left:6px}
 .dj-tracks .editor{grid-column:1/-1;font-family:var(--f-body);color:var(--ink);line-height:1.5}
 .dyt{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin-top:22px;background:var(--ink);color:#fff;text-decoration:none;padding:14px 18px}
@@ -525,6 +535,8 @@ body.playing .mast-av .avw img,body.playing .foot .avw img{animation:bob .55s ea
   .dj-tracks li{grid-template-columns:28px minmax(0,1fr) auto;font-size:20px;padding:7px 0}
   .dj-tracks li small{display:block;margin:0}
   .dj-tracks li i{font-size:12px}
+  .dj-tracks .lyr{padding:18px 0 20px 20px}
+  .dj-tracks .lyr p{font-size:15px}
   .dj.solo .dj-tracks ol{column-count:1}
   .dyt{margin-top:16px;padding:12px 14px}
   .staple{display:none}
@@ -738,12 +750,51 @@ function trackRow(m,t,n){
   const k = tkey(m,t), note = NOTES.t[k] || {};
   const link = safeUrl(note.yt||"") || amSearch(t);
   const ed = editMode && openRow===k;
-  return `<li data-g="${esc(t[2]||"")}"><i>${String(n).padStart(2,"0")}</i><span class="tt"><a href="${esc(link)}" target="_blank" rel="noopener">${hand(t[0])}</a><small>${hand(t[1])}</small>${editMode?` <button class="mini" data-row="${esc(k)}">${note.memo||note.yt?"메모 고치기":"+ 메모"}</button>`:""}${note.memo && !ed ? `<span class="memo">${hand(note.memo)}</span>`:""}</span><b>${t[3]?mmss(t[3]):""}</b>
+  return `<li data-g="${esc(t[2]||"")}"><i>${String(n).padStart(2,"0")}</i><span class="tt"><a href="${esc(link)}" target="_blank" rel="noopener">${hand(t[0])}</a><small>${hand(t[1])}</small>${editMode?` <button class="mini" data-row="${esc(k)}">${note.memo||note.yt||note.lyr?"고치기":"+ 메모"}</button>`:""}${note.memo && !ed ? `<span class="memo">${hand(note.memo)}</span>`:""}</span><b>${t[3]?mmss(t[3]):""}</b>
+    ${note.lyr && !ed ? lyrBlock(note.lyr) : ""}
     ${ed ? `<form class="editor" data-track="${esc(k)}">
+      <label>가사 구절 (한 줄에 한 행, 두세 행 권장)<textarea id="tl-${n}" name="lyr" rows="3">${esc(note.lyr||"")}</textarea></label>
+      <div class="lyrpick"><button type="button" class="btn ghost" data-lyrload data-ti="${esc(t[0])}" data-ar="${esc(t[1])}" data-du="${t[3]||""}">가사 불러오기</button><div class="lyrlist" hidden></div></div>
       <label>곡 메모<textarea id="tm-${n}" name="memo">${esc(note.memo||"")}</textarea></label>
       <label>공식 음원 영상 링크 (YouTube)<input id="ty-${n}" name="yt" type="url" placeholder="https://www.youtube.com/watch?v=..." value="${esc(note.yt||"")}"></label>
       <div class="row"><button type="button" class="btn ghost" data-cancel>취소</button><button class="btn">저장</button></div></form>`:""}
   </li>`;
+}
+
+function lyrBlock(v){
+  const ls = String(v).split("\n").map(x=>x.trim()).filter(Boolean);
+  if (!ls.length) return "";
+  const inner = ls.map((l,i)=>`<span class="ln">${esc(l)}${i===ls.length-1?`<span class="qc">&rdquo;</span>`:""}</span>`).join("");
+  return `<div class="lyr"><p><span class="qo">&ldquo;</span>${inner}</p></div>`;
+}
+
+// lyrics come from lrclib.net (no key). Only the chosen lines are stored, never the full text.
+async function loadLyrics(btn){
+  const box = btn.parentElement.querySelector(".lyrlist");
+  const ta = btn.closest("form").querySelector('textarea[name="lyr"]');
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "불러오는 중...";
+  try {
+    const u = `https://lrclib.net/api/get?artist_name=${encodeURIComponent(btn.dataset.ar)}&track_name=${encodeURIComponent(btn.dataset.ti)}` + (btn.dataset.du?`&duration=${btn.dataset.du}`:"");
+    const r = await fetch(u);
+    if (!r.ok) throw 0;
+    const ls = String((await r.json()).plainLyrics||"").split("\n").map(x=>x.trim()).filter(Boolean);
+    if (!ls.length) throw 0;
+    // choruses repeat, so match the saved lines as one consecutive run, not by text alone
+    const want = ta.value.split("\n").map(x=>x.trim()).filter(Boolean);
+    let at = -1;
+    for (let i=0; want.length && i+want.length<=ls.length; i++) if (want.every((w,j)=>ls[i+j]===w)) { at=i; break; }
+    box.innerHTML = ls.map((l,i)=>`<button type="button" class="lyrline${at>=0&&i>=at&&i<at+want.length?" on":""}" data-lyrpick>${esc(l)}</button>`).join("");
+  } catch(_){
+    box.innerHTML = `<span class="lyrnone">가사를 찾지 못했어요. 위 칸에 직접 적어 주세요.</span>`;
+  }
+  box.hidden = false;
+  btn.disabled = false; btn.textContent = label==="가사 불러오기" ? "다시 불러오기" : label;
+}
+function pickLyricLine(b){
+  const box = b.parentElement, ta = b.closest("form").querySelector('textarea[name="lyr"]');
+  b.classList.toggle("on");
+  ta.value = [...box.querySelectorAll(".lyrline.on")].map(x=>x.textContent).join("\n");
 }
 
 function month(m){
@@ -1040,6 +1091,10 @@ app.addEventListener("click",e=>{
   if (yo){ track({path:`youtube-${yo.dataset.ytopen}`, title:"YouTube 재생", event:true}); ytOpen = yo.dataset.ytopen; render(true); return; }
   if (e.target.closest('a[href*="music.apple.com"]')) track({path:`apple-music-${monthOfHash()||"home"}`, title:"Apple Music 열기", event:true});
   if (e.target.closest("#editsw")){ editMode=!editMode; editMonth=false; editSite=false; openRow=null; try{localStorage.setItem("mt-editmode",editMode?"1":"");}catch(_){} render(true); return; }
+  const ll = e.target.closest("[data-lyrload]");
+  if (ll){ e.preventDefault(); loadLyrics(ll); return; }
+  const lp = e.target.closest("[data-lyrpick]");
+  if (lp){ e.preventDefault(); pickLyricLine(lp); return; }
   const pb = e.target.closest("[data-photo]");
   if (pb){ e.preventDefault(); e.stopPropagation(); pickPhoto(pb.dataset.photo); return; }
   const fk = e.target.closest("[data-k]");
