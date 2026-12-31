@@ -100,6 +100,8 @@ body.editing .ticker{background:var(--f-red)}
 .bar.sub a,.bar.sub .lk{font-family:var(--f-body);font-weight:500;font-size:var(--t3);letter-spacing:0;text-transform:lowercase}
 .bar .off{opacity:.38;cursor:default}
 .lkb{display:inline-flex;gap:6px;flex-wrap:wrap}
+.tri{display:inline-block;width:0;height:0;border-style:solid;border-width:.3em 0 .3em .46em;border-color:transparent transparent transparent currentColor;vertical-align:-.02em;margin-left:.1em}
+.ticker .tri{border-width:.32em 0 .32em .5em}
 .bar a.bx,.bar button.bx{background:var(--ink);color:#fff;border:0;font-family:var(--f-body);font-weight:500;font-size:14px;line-height:1.3;letter-spacing:0;text-transform:lowercase;padding:4px 10px;white-space:nowrap;text-decoration:none;cursor:pointer}
 .bar a.bx:hover,.bar button.bx:hover{background:var(--notepad);color:var(--ink);text-decoration:none}
 .chip{border:1.5px solid var(--ink);background:none;padding:3px 8px;font-family:var(--f-body);font-size:11.5px;font-weight:500;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;line-height:1.4;text-decoration:none;white-space:nowrap}
@@ -658,7 +660,7 @@ function masthead(compact){
   return `<header class="mast"><h1 class="head"><a href="#">Monthly Mixtape</a><a class="mast-av" href="${IG}" target="_blank" rel="noopener" aria-label="@ba.juna 인스타그램">${avatar()}</a></h1>
     <p class="tagline"><a class="ig" href="${IG}" target="_blank" rel="noopener"><span class="head">@ba.juna</span></a><span class="label">Since Jan. 2021</span></p></header>
   <nav class="bar"><a href="#">Home</a><span class="sp"></span><a href="#tapes">Tapes</a><a href="#artists">Artists</a><a href="#about">About</a>
-    <span class="lkb"><a class="bx" href="${esc(siteAm)}" target="_blank" rel="noopener">apple music ↗</a><a class="bx" href="${esc(siteYt)}" target="_blank" rel="noopener">youtube ↗</a>${editMode&&!compact?`<button class="bx" data-editsite>${editSite?"닫기":"링크 설정"}</button>`:""}</span></nav>
+    <span class="lkb"><a class="bx" href="${esc(siteAm)}" target="_blank" rel="noopener">apple music <i class="tri"></i></a><a class="bx" href="${esc(siteYt)}" target="_blank" rel="noopener">youtube <i class="tri"></i></a>${editMode&&!compact?`<button class="bx" data-editsite>${editSite?"닫기":"링크 설정"}</button>`:""}</span></nav>
   ${editSite && !compact ? `<form class="editor" data-site style="margin-bottom:10px">
     <label>Apple Music 프로필 링크<input id="sa" name="am" type="url" value="${esc(NOTES.site.am||"")}" placeholder="https://music.apple.com/profile/..."></label>
     <label>YouTube 링크<input id="sy" name="yt" type="url" value="${esc(NOTES.site.yt||"")}" placeholder="https://www.youtube.com/..."></label>
@@ -960,7 +962,7 @@ function ticker(){
   const seg = `<span class="seg"><span class="on">On air ▶</span><span>${esc(first[0])} / ${esc(first[1])}</span><span class="star">★</span>
     <span>Monthly mixtape: ${en(m)}</span><span class="star">★</span>
     <span>${m.t.length} tracks, ${tapeLen(m)}</span><span class="star">★</span>
-    <span class="on">Full tracklist →</span><span class="star">★</span></span>`;
+    <span class="on">Full tracklist <i class="tri"></i></span><span class="star">★</span></span>`;
   return `<a class="ticker" href="#m-${m.id}" aria-label="${en(m)} 포스트 보기"><span class="run" aria-hidden="true">${seg}${seg}${seg}${seg}</span></a>`;
 }
 
